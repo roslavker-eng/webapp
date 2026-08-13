@@ -165,20 +165,22 @@ z-index: 10; line-height: 1.2;
             });
             
             drawStar(currentMetrics);
-            if (progress < 1) requestAnimationFrame(animate);
-            else drawStar(targetMetrics);
+            
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                drawStar(targetMetrics);
+            }
         }
 
         setTimeout(() => { requestAnimationFrame(animate); }, 800);
 
         function sendDataAndClose() {
-            const botUsername = "Absolute_Personal_Assistant_bot"; 
-            const link = `https://t.me/${botUsername}?start=sync_done`;
-            if (tg && typeof tg.openTelegramLink === 'function') {
-                tg.openTelegramLink(link);
-                setTimeout(() => { tg.close(); }, 500);
+            let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            if (tg) {
+                tg.sendData(tz);
             } else {
-                window.location.href = link;
+                console.log("Данные для отправки:", tz);
             }
         }
     </script>
