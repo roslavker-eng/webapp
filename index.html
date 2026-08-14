@@ -178,11 +178,19 @@ z-index: 10; line-height: 1.2;
         function sendDataAndClose() {
             let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
             if (tg) {
+                // 1. Попытка отправить данные (Сработает мгновенно для новых пользователей)
                 tg.sendData(tz);
+                
+                // 2. Принудительное закрытие (Сработает для старых пользователей через долю секунды)
+                setTimeout(() => {
+                    tg.close();
+                }, 150);
             } else {
                 console.log("Данные для отправки:", tz);
             }
         }
+        
+        
     </script>
 </body>
 </html>
