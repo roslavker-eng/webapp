@@ -177,20 +177,26 @@ z-index: 10; line-height: 1.2;
 
         function sendDataAndClose() {
             let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const botUsername = "Absolute_Personal_Assistant_bot"; 
+
             if (tg) {
-                // 1. Попытка отправить данные (Сработает мгновенно для новых пользователей)
+                // 1. Сценарий новичка (Анкета)
+                // Если открыто через нижнюю кнопку, sendData сработает, передаст данные роутеру, 
+                // а Telegram МГНОВЕННО убьет окно (до выполнения setTimeout).
                 tg.sendData(tz);
                 
-                // 2. Принудительное закрытие (Сработает для старых пользователей через долю секунды)
+                // 2. Сценарий старичка (Утренний отчет)
+                // Если открыто через инлайн-кнопку, sendData проигнорируется вхолостую.
+                // Тогда через 100 мс сработает запасной план: диплинк пнет роутер командой /start sync_done.
                 setTimeout(() => {
-                    tg.close();
-                }, 150);
+                    tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done`);
+                    setTimeout(() => { tg.close(); }, 150);
+                }, 100);
             } else {
                 console.log("Данные для отправки:", tz);
             }
-        }
-        
-        
+        }       
+               
     </script>
 </body>
 </html>
