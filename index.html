@@ -86,7 +86,7 @@ input[type=text]:focus, select:focus {
 </head>
 <body class="flex flex-col items-center">
 
-<div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative pb-12 pt-6">
+<div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative pb-12 pt-6 min-h-screen">
     
     <!-- Заголовок -->
     <div class="flex flex-col items-center w-full text-center">
@@ -96,15 +96,15 @@ input[type=text]:focus, select:focus {
     </div>
 
     <!-- Радар -->
-    <div id="starContainer" class="relative mt-2 w-[300px] h-[300px] flex items-center justify-center">
+    <div id="starContainer" class="relative mt-2 w-[300px] h-[300px] flex items-center justify-center flex-shrink-0">
         <canvas id="starCanvas"></canvas>
         <div id="labels"></div>
     </div>
 
-    <!-- Ползунки -->
-    <div id="sliders-container" class="w-full max-w-[320px] mt-4 flex flex-col gap-4 px-4"></div>
+    <!-- Ползунки (По умолчанию скрыты, появятся только для новичков) -->
+    <div id="sliders-container" class="hidden w-full max-w-[320px] mt-4 flex-col gap-4 px-4"></div>
 
-    <!-- Блок новичка -->
+    <!-- Блок новичка (По умолчанию скрыт) -->
     <div id="onboarding-fields" class="hidden flex-col items-center mt-6 space-y-3 z-50 w-full px-4">
         <div class="h-[1px] w-full max-w-[220px] bg-white/10 mb-2"></div>
         <input type="text" id="userName" placeholder="Твоё имя" class="w-full max-w-[220px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none placeholder-white/40">
@@ -115,10 +115,10 @@ input[type=text]:focus, select:focus {
         </select>
     </div>
 
-    <!-- Кнопка действия -->
-    <div class="mt-8 relative z-50">
+    <!-- Кнопка действия (Будет прижата вниз для старых пользователей) -->
+    <div class="mt-auto pt-8 relative z-50">
         <button id="mainBtn" onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-[var(--accent)] text-[var(--accent)] px-10 py-3.5 text-[10px] tracking-[0.2em] uppercase active:scale-95 transition-all shadow-[0_0_15px_rgba(90,155,213,0.15)]">
-            СИНХРОНИЗИРОВАТЬ
+            ЗАКРЫТЬ
         </button>
     </div>
 </div>
@@ -136,10 +136,13 @@ try {
 const urlParams = new URLSearchParams(window.location.search);
 const isNew = urlParams.get('new') === '1';
 
+// Настройка интерфейса в зависимости от того, новичок это или нет
 if (isNew) {
-    const onb = document.getElementById('onboarding-fields');
-    onb.classList.remove('hidden');
-    onb.classList.add('flex');
+    document.getElementById('onboarding-fields').classList.remove('hidden');
+    document.getElementById('onboarding-fields').classList.add('flex');
+    document.getElementById('sliders-container').classList.remove('hidden');
+    document.getElementById('sliders-container').classList.add('flex');
+    document.getElementById('mainBtn').innerText = "СИНХРОНИЗИРОВАТЬ";
 }
 
 const canvas = document.getElementById('starCanvas');
@@ -177,36 +180,41 @@ if (mParam) {
 const labelElements = [];
 const slidersContainer = document.getElementById('sliders-container');
 
+// Генерация ярлыков для радара и ползунков (если новичок)
 for (let i = 0; i < 8; i++) {
+    // Ярлыки
     const label = document.createElement('div');
     label.className = 'sphere-label';
     labelsContainer.appendChild(label);
     labelElements.push(label);
 
-    const sliderWrapper = document.createElement('div');
-    sliderWrapper.className = 'w-full flex flex-col';
-    sliderWrapper.innerHTML = `
-        <div class="flex justify-between w-full mb-1">
-            <span class="text-[9px] tracking-wider uppercase text-white/70">${sphereNamesFlat[i]}</span>
-            <span class="text-[10px] text-[var(--accent)] font-medium" id="val-${i}">${currentMetrics[i]}%</span>
-        </div>
-        <input type="range" min="0" max="100" value="${currentMetrics[i]}" id="slider-${i}">
-    `;
-    slidersContainer.appendChild(sliderWrapper);
+    // Ползунки (создаем только если это новичок)
+    if (isNew) {
+        const sliderWrapper = document.createElement('div');
+        sliderWrapper.className = 'w-full flex flex-col';
+        sliderWrapper.innerHTML = `
+            <div class="flex justify-between w-full mb-1">
+                <span class="text-[9px] tracking-wider uppercase text-white/70">${sphereNamesFlat[i]}</span>
+                <span class="text-[10px] text-[var(--accent)] font-medium" id="val-${i}">${currentMetrics[i]}%</span>
+            </div>
+            <input type="range" min="0" max="100" value="${currentMetrics[i]}" id="slider-${i}">
+        `;
+        slidersContainer.appendChild(sliderWrapper);
 
-    const sliderInput = document.getElementById(`slider-${i}`);
-    const valDisplay = document.getElementById(`val-${i}`);
+        const sliderInput = document.getElementById(`slider-${i}`);
+        const valDisplay = document.getElementById(`val-${i}`);
 
-    sliderInput.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        currentMetrics[i] = val;
-        valDisplay.innerText = `${val}%`;
-        drawStar(currentMetrics);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(err) {}
-        if (tg && tg.HapticFeedback && val % 5 === 0) {
-            tg.HapticFeedback.selectionChanged();
-        }
-    });
+        sliderInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            currentMetrics[i] = val;
+            valDisplay.innerText = `${val}%`;
+            drawStar(currentMetrics);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(err) {}
+            if (tg && tg.HapticFeedback && val % 5 === 0) {
+                tg.HapticFeedback.selectionChanged();
+            }
+        });
+    }
 }
 
 function drawStar(values) {
@@ -312,10 +320,11 @@ function sendDataAndClose() {
 
     if (tg) {
         if (isNew) {
+            // Отправляем JSON боту для завершения регистрации
             tg.sendData(JSON.stringify(payload));
         } else {
-            const metricsStr = currentMetrics.join('_');
-            tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done_${metricsStr}`);
+            // Старый пользователь просто закрывает окно и триггерит /start sync_done
+            tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done`);
             setTimeout(() => { tg.close(); }, 150);
         }
     } else {
