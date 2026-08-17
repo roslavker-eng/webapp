@@ -94,17 +94,101 @@ labelsContainer.appendChild(label);
 labelElements.push(label);
 }
 
-// ... логика отрисовки радара и анимации осталась без изменений, чтобы сэкономить место
-// Здесь предполагается, что ты скопируешь функции drawStar() и animate() из прошлого кода
-function drawStar(values) { /* ... ТВОЙ КОД ОТРИСОВКИ ... */ }
+function drawStar(values) {
+const size = 350; canvas.width = size; canvas.height = size;
+const centerX = size/2; const centerY = size/2; 
+const minR = 30; 
+const maxR = 100; 
+const points = [];
+
+ctx.clearRect(0,0,size,size); 
+ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
+ctx.lineWidth = 1;
+
+for(let j=0; j<=3; j++) {
+const gridR = minR + (j/3) * (maxR - minR);
+ctx.beginPath(); ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); ctx.stroke();
+}
+
+for (let i = 0; i < 8; i++) {
+const a = (i * 45 - 90) * (Math.PI/180);
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
+ctx.stroke();
+}
+
+for (let i = 0; i < 8; i++) {
+const val = values[i] || 50; 
+const r = minR + (val/100) * (maxR - minR);
+const a = (i * 45 - 90) * (Math.PI/180);
+const x = centerX + r * Math.cos(a);
+const y = centerY + r * Math.sin(a);
+points.push({x, y});
+
+const labelDist = maxR + 45; 
+const lx = centerX + labelDist * Math.cos(a);
+const ly = centerY + labelDist * Math.sin(a);
+
+labelElements[i].style.left = `${lx}px`;
+labelElements[i].style.top = `${ly}px`;
+labelElements[i].innerHTML = `${sphereNames[i]}<b>${Math.round(val)}%</b>`;
+}
+
+if (points.length > 0) {
+ctx.beginPath();
+const first = points[0]; const last = points[points.length - 1];
+ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
+for (let i = 0; i < points.length; i++) {
+const p0 = points[i]; const p1 = points[(i + 1) % points.length];
+const midX = (p0.x + p1.x) / 2; const midY = (p0.y + p1.y) / 2;
+ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+}
+ctx.closePath();
+ctx.strokeStyle = themeColor; ctx.lineWidth = 2.5; ctx.stroke();
+const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
+grad.addColorStop(0, themeColor + '90'); grad.addColorStop(1, themeColor + '15');
+ctx.fillStyle = grad; ctx.fill();
+}
+}
 
 const mParam = urlParams.get('m');
 let targetMetrics = mParam ? mParam.replace(/[\[\]\s]/g, '').split(',').map(Number) : [50, 50, 50, 50, 50, 50, 50, 50];
 let oldMetrics = [40, 40, 40, 40, 40, 40, 40, 40];
 
-// Демонстрационная заглушка для корректного отображения без полной функции drawStar
-// В реальности используй свой код радара из прошлого ответа!
-// setTimeout(() => { requestAnimationFrame(animate); }, 800);
+try {
+const savedState = localStorage.getItem('absolute_sync_8_state');
+if (savedState) oldMetrics = JSON.parse(savedState);
+} catch (e) {}
+
+drawStar(oldMetrics);
+try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
+
+const animationDuration = 2500; 
+let startTime = null;
+
+function animate(currentTime) {
+if (!startTime) startTime = currentTime;
+const elapsed = currentTime - startTime;
+let progress = Math.min(elapsed / animationDuration, 1);
+
+const p = progress - 1;
+const c1 = 1.70158;
+const c3 = c1 + 1;
+const easeOutBack = 1 + c3 * Math.pow(p, 3) + c1 * Math.pow(p, 2);
+
+const currentMetrics = targetMetrics.map((targetVal, i) => {
+const startVal = oldMetrics[i] || 40;
+return startVal + (targetVal - startVal) * easeOutBack;
+});
+drawStar(currentMetrics);
+if (progress < 1) {
+requestAnimationFrame(animate);
+} else {
+drawStar(targetMetrics);
+}
+}
+setTimeout(() => { requestAnimationFrame(animate); }, 800);
 
 function sendDataAndClose() {
     let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -117,6 +201,7 @@ function sendDataAndClose() {
         const gender = document.getElementById('userGender').value;
         if (!name || !gender) {
             if(tg && tg.showAlert) tg.showAlert("Введи имя и выбери пол, чтобы продолжить.");
+            else alert("Введи имя и выбери пол, чтобы продолжить.");
             return;
         }
         payload.name = name;
@@ -124,11 +209,9 @@ function sendDataAndClose() {
     }
 
     if (tg) {
-        // Если это новичок (кнопка в чате), sendData передаст JSON в бота
         if (isNew) {
             tg.sendData(JSON.stringify(payload));
         } else {
-            // Если это старик (кнопка меню), прокидываем измененные ползунки в бота через deep link!
             const metricsStr = targetMetrics.join('_');
             tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done_${metricsStr}`);
             setTimeout(() => { tg.close(); }, 150);
