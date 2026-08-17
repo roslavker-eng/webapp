@@ -22,14 +22,13 @@ html, body {
     padding: 0;
     height: 100vh;
     width: 100vw;
-    overflow: hidden; /* Полный запрет скролла, все на 1 экране */
+    overflow: hidden; 
     overscroll-behavior: none;
 }
 .fade-in { animation: fadeIn 0.5s ease-out forwards; }
 @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 canvas { filter: drop-shadow(0 0 15px rgba(90, 155, 213, 0.3)); z-index: 5; }
 
-/* Компактные ползунки */
 input[type=range] {
     -webkit-appearance: none; 
     width: 100%; 
@@ -57,13 +56,10 @@ input[type=range]::-webkit-slider-thumb {
 }
 input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
 
-/* Ярлыки радара */
 .sphere-label {
     position: absolute; 
-    font-size: 6.5px; 
     color: rgba(255,255,255,0.7);
     text-transform: uppercase; 
-    letter-spacing: 0.08em; 
     text-align: center;
     pointer-events: none; 
     white-space: nowrap; 
@@ -71,9 +67,15 @@ input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
     z-index: 10; 
     line-height: 1.1;
 }
-.sphere-label b { color: var(--accent); font-size: 8px; display: block; margin-top: 1px; font-weight: 500; }
 
-/* Инпуты - Строго одинаковой ширины */
+/* Динамические стили для ярлыков в зависимости от размера радара */
+.mode-new .sphere-label { font-size: 6.5px; letter-spacing: 0.08em; }
+.mode-new .sphere-label b { font-size: 8px; margin-top: 1px; }
+
+.mode-old .sphere-label { font-size: 8px; letter-spacing: 0.1em; }
+.mode-old .sphere-label b { font-size: 11px; margin-top: 2px; }
+.sphere-label b { color: var(--accent); display: block; font-weight: 500; }
+
 .input-field {
     width: 100%;
     max-width: 240px;
@@ -82,7 +84,7 @@ input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
     outline: none; 
     transition: 0.2s; 
     padding: 8px 12px;
-    box-sizing: border-box; /* Гарантирует одинаковую ширину */
+    box-sizing: border-box; 
     color: white;
     font-size: 10px;
     text-align: center;
@@ -95,33 +97,29 @@ input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
 }
 </style>
 </head>
-<body class="flex flex-col items-center justify-center">
+<body class="flex flex-col items-center justify-center mode-old" id="body-container">
 
-<!-- Главный контейнер на весь экран -->
 <div id="main-ui" class="fade-in flex flex-col items-center w-full h-full relative pt-4 pb-6 px-4 box-border">
     
-    <!-- Верхний блок: Заголовок (Не сжимается) -->
-    <div class="flex flex-col items-center w-full text-center flex-shrink-0">
-        <h1 class="text-[14px] font-[100] leading-none tracking-[0.8em] uppercase opacity-90 mb-1.5 -mr-[0.8em]">СИНХРОСФЕРА</h1>
-        <div class="h-[1px] w-16 bg-[var(--accent)] opacity-30"></div>
+    <!-- Заголовок -->
+    <div class="flex flex-col items-center w-full text-center flex-shrink-0" id="header-block">
+        <h1 class="text-[14px] font-[100] leading-none tracking-[0.8em] uppercase opacity-90 mb-1.5 -mr-[0.8em]" id="main-title">СИНХРОСФЕРА</h1>
+        <div class="h-[1px] w-16 bg-[var(--accent)] opacity-30" id="title-line"></div>
     </div>
 
-    <!-- Центральный блок: Радар (Автоматически центрируется в свободном пространстве) -->
+    <!-- Радар -->
     <div class="flex-grow flex items-center justify-center w-full min-h-0 relative">
-        <!-- Радар уменьшен до 220px -->
-        <div id="starContainer" class="relative w-[220px] h-[220px] flex items-center justify-center">
+        <div id="starContainer" class="relative flex items-center justify-center">
             <canvas id="starCanvas"></canvas>
             <div id="labels"></div>
         </div>
     </div>
 
-    <!-- Нижний блок: Управление (Прижат вниз) -->
+    <!-- Элементы управления -->
     <div class="flex flex-col items-center w-full flex-shrink-0">
         
-        <!-- Ползунки -->
         <div id="sliders-container" class="hidden w-full max-w-[280px] flex-col gap-[6px]"></div>
 
-        <!-- Блок новичка -->
         <div id="onboarding-fields" class="hidden flex-col items-center w-full mt-3 space-y-2">
             <input type="text" id="userName" placeholder="Твоё имя" class="input-field rounded-none placeholder-white/40">
             <select id="userGender" class="input-field rounded-none appearance-none cursor-pointer">
@@ -131,7 +129,6 @@ input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
             </select>
         </div>
 
-        <!-- Кнопка действия -->
         <div class="mt-4 relative z-50">
             <button id="mainBtn" onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-[var(--accent)] text-[var(--accent)] px-10 py-2.5 text-[9px] tracking-[0.2em] uppercase active:scale-95 transition-all shadow-[0_0_15px_rgba(90,155,213,0.15)]">
                 ЗАКРЫТЬ
@@ -141,7 +138,6 @@ input[type=range]::-webkit-slider-thumb:active { transform: scale(1.4); }
 </div>
 
 <script>
-// 1. Инициализация Telegram
 let tg = null;
 try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -154,13 +150,27 @@ try {
 const urlParams = new URLSearchParams(window.location.search);
 const isNew = urlParams.get('new') === '1';
 
-// 2. Настройка интерфейса
+// Базовые размеры радара в зависимости от статуса пользователя
+const RADAR_SIZE = isNew ? 220 : 320; 
+
+const starContainer = document.getElementById('starContainer');
+starContainer.style.width = `${RADAR_SIZE}px`;
+starContainer.style.height = `${RADAR_SIZE}px`;
+
 if (isNew) {
+    document.getElementById('body-container').classList.replace('mode-old', 'mode-new');
     document.getElementById('onboarding-fields').classList.remove('hidden');
     document.getElementById('onboarding-fields').classList.add('flex');
     document.getElementById('sliders-container').classList.remove('hidden');
     document.getElementById('sliders-container').classList.add('flex');
     document.getElementById('mainBtn').innerText = "СИНХРОНИЗИРОВАТЬ";
+} else {
+    // У старичков заголовок будет чуть больше
+    document.getElementById('main-title').classList.replace('text-[14px]', 'text-[18px]');
+    document.getElementById('title-line').classList.replace('w-16', 'w-24');
+    
+    // Добавляем небольшой отступ сверху, чтобы сбалансировать крупный радар
+    document.getElementById('header-block').classList.add('mt-4');
 }
 
 const canvas = document.getElementById('starCanvas');
@@ -174,7 +184,6 @@ const sphereNamesHTML = [
 ];
 const sphereNamesFlat = sphereNamesHTML.map(name => name.replace('<br>', ' '));
 
-// 3. Загрузка метрик
 const STORAGE_KEY = 'absolute_metrics_v4';
 const mParam = urlParams.get('m');
 let currentMetrics = [50, 50, 50, 50, 50, 50, 50, 50];
@@ -198,7 +207,6 @@ if (mParam) {
 const labelElements = [];
 const slidersContainer = document.getElementById('sliders-container');
 
-// 4. Генерация DOM
 for (let i = 0; i < 8; i++) {
     const label = document.createElement('div');
     label.className = 'sphere-label';
@@ -231,15 +239,18 @@ for (let i = 0; i < 8; i++) {
     }
 }
 
-// 5. Отрисовка радара (Адаптировано под 220px)
 function drawStar(values) {
-    const size = 220; 
+    const size = RADAR_SIZE; 
     canvas.width = size; 
     canvas.height = size;
     const centerX = size / 2; 
     const centerY = size / 2; 
-    const minR = 15; 
-    const maxR = 65; 
+    
+    // Динамический радиус:
+    // Для новичка (220px) -> сетка от 15 до 65px
+    // Для старичка (320px) -> сетка от 25 до 95px
+    const minR = isNew ? 15 : 25; 
+    const maxR = isNew ? 65 : 95; 
     const points = [];
 
     ctx.clearRect(0, 0, size, size); 
@@ -269,7 +280,7 @@ function drawStar(values) {
         const y = centerY + r * Math.sin(a);
         points.push({x, y});
 
-        const labelDist = maxR + 25; 
+        const labelDist = maxR + (isNew ? 25 : 35); 
         const lx = centerX + labelDist * Math.cos(a);
         const ly = centerY + labelDist * Math.sin(a);
 
@@ -307,7 +318,6 @@ function drawStar(values) {
 
 drawStar(currentMetrics);
 
-// 6. Отправка
 function sendDataAndClose() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
     
