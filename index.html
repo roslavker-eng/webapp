@@ -7,47 +7,84 @@
 <script src="https://telegram.org/js/telegram-web-app.js?v=3"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400&display=swap');
-:root { --accent: #5A9BD5; --bg-deep: #0a1628; --bg-light: #1c3554; }
-body { 
-    background: radial-gradient(circle at top, var(--bg-light) 0%, var(--bg-deep) 100%);
-    color: #fff; font-family: 'Inter', sans-serif; margin: 0; 
-    overscroll-behavior-y: none; /* Убирает пружинящий скролл iOS */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500&display=swap');
+:root { 
+    --accent: #5A9BD5; 
+    --bg-deep: #070d18; 
+    --bg-light: #132337; 
 }
-.fade-in { animation: fadeIn 0.8s ease-out forwards; }
+html, body {
+    background-color: var(--bg-deep);
+    background-image: radial-gradient(circle at 50% 20%, var(--bg-light) 0%, var(--bg-deep) 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: cover;
+    color: #fff; 
+    font-family: 'Inter', sans-serif; 
+    margin: 0; 
+    padding: 0;
+    min-height: 100vh;
+    overscroll-behavior-y: none;
+}
+.fade-in { animation: fadeIn 0.6s ease-out forwards; }
 @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 canvas { filter: drop-shadow(0 0 20px rgba(90, 155, 213, 0.3)); z-index: 5; }
 
-/* Стилизация неоновых ползунков (SOTA) */
+/* Ползунки */
 input[type=range] {
-    -webkit-appearance: none; width: 100%; background: transparent; margin: 10px 0;
+    -webkit-appearance: none; 
+    width: 100%; 
+    background: transparent; 
+    margin: 8px 0;
 }
 input[type=range]:focus { outline: none; }
 input[type=range]::-webkit-slider-runnable-track {
-    width: 100%; height: 4px; cursor: pointer;
-    background: rgba(255, 255, 255, 0.1); border-radius: 2px;
+    width: 100%; 
+    height: 4px; 
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.12); 
+    border-radius: 2px;
 }
 input[type=range]::-webkit-slider-thumb {
-    height: 18px; width: 18px; border-radius: 50%;
-    background: var(--accent); cursor: pointer;
-    -webkit-appearance: none; margin-top: -7px;
-    box-shadow: 0 0 12px var(--accent);
+    height: 18px; 
+    width: 18px; 
+    border-radius: 50%;
+    background: var(--accent); 
+    cursor: pointer;
+    -webkit-appearance: none; 
+    margin-top: -7px;
+    box-shadow: 0 0 10px var(--accent);
     transition: transform 0.1s;
 }
-input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+input[type=range]::-webkit-slider-thumb:active { transform: scale(1.25); }
 
 .sphere-label {
-    position: absolute; font-size: 9px; color: rgba(255,255,255,0.7);
-    text-transform: uppercase; letter-spacing: 0.1em; text-align: center;
-    pointer-events: none; white-space: nowrap; transform: translate(-50%, -50%);
-    z-index: 10; line-height: 1.2;
+    position: absolute; 
+    font-size: 8px; 
+    color: rgba(255,255,255,0.7);
+    text-transform: uppercase; 
+    letter-spacing: 0.08em; 
+    text-align: center;
+    pointer-events: none; 
+    white-space: nowrap; 
+    transform: translate(-50%, -50%);
+    z-index: 10; 
+    line-height: 1.2;
 }
-.sphere-label b { color: var(--accent); font-size: 11px; display: block; margin-top: 2px; font-weight: 400; }
-input[type=text], select { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); outline: none; transition: 0.3s; }
-input[type=text]:focus, select:focus { border-color: var(--accent); background: rgba(255, 255, 255, 0.1); }
+.sphere-label b { color: var(--accent); font-size: 10px; display: block; margin-top: 1px; font-weight: 500; }
+input[type=text], select { 
+    background: rgba(255, 255, 255, 0.04); 
+    border: 1px solid rgba(255, 255, 255, 0.18); 
+    outline: none; 
+    transition: 0.2s; 
+}
+input[type=text]:focus, select:focus { 
+    border-color: var(--accent); 
+    background: rgba(255, 255, 255, 0.08); 
+}
 </style>
 </head>
-<body class="flex flex-col h-screen overflow-y-auto">
+<body class="flex flex-col items-center">
 
 <div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative pb-12 pt-6">
     
@@ -58,38 +95,35 @@ input[type=text]:focus, select:focus { border-color: var(--accent); background: 
         <div class="h-[1px] w-24 bg-[var(--accent)] opacity-30"></div>
     </div>
 
-    <!-- Радар (График) -->
-    <div id="starContainer" class="relative mt-4 w-[300px] h-[300px] flex items-center justify-center">
+    <!-- Радар -->
+    <div id="starContainer" class="relative mt-2 w-[300px] h-[300px] flex items-center justify-center">
         <canvas id="starCanvas"></canvas>
         <div id="labels"></div>
     </div>
 
-    <!-- Интерактивные ползунки (Генерируются через JS) -->
-    <div id="sliders-container" class="w-full max-w-[320px] mt-6 flex flex-col gap-5 px-4">
-        <!-- Сюда JS вставит 8 слайдеров -->
-    </div>
+    <!-- Ползунки -->
+    <div id="sliders-container" class="w-full max-w-[320px] mt-4 flex flex-col gap-4 px-4"></div>
 
-    <!-- БЛОК ОНБОРДИНГА (Показывается только новичкам) -->
-    <div id="onboarding-fields" class="hidden flex-col items-center mt-8 space-y-3 z-50 w-full px-4">
-        <div class="h-[1px] w-full max-w-[200px] bg-white/10 mb-2"></div>
-        <input type="text" id="userName" placeholder="Твоё имя" class="w-full max-w-[200px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none placeholder-white/40">
-        <select id="userGender" class="w-full max-w-[200px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none appearance-none cursor-pointer">
+    <!-- Блок новичка -->
+    <div id="onboarding-fields" class="hidden flex-col items-center mt-6 space-y-3 z-50 w-full px-4">
+        <div class="h-[1px] w-full max-w-[220px] bg-white/10 mb-2"></div>
+        <input type="text" id="userName" placeholder="Твоё имя" class="w-full max-w-[220px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none placeholder-white/40">
+        <select id="userGender" class="w-full max-w-[220px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none appearance-none cursor-pointer">
             <option value="" disabled selected class="text-black">Твой пол</option>
             <option value="мужчина" class="text-black">Мужчина</option>
             <option value="женщина" class="text-black">Женщина</option>
         </select>
     </div>
 
-    <!-- Кнопка отправки -->
-    <div class="mt-10 relative z-50">
-        <button onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-[var(--accent)] text-[var(--accent)] px-12 py-4 text-[11px] tracking-[0.2em] uppercase active:scale-95 transition-all shadow-[0_0_15px_rgba(90,155,213,0.2)]">
+    <!-- Кнопка действия -->
+    <div class="mt-8 relative z-50">
+        <button id="mainBtn" onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-[var(--accent)] text-[var(--accent)] px-10 py-3.5 text-[10px] tracking-[0.2em] uppercase active:scale-95 transition-all shadow-[0_0_15px_rgba(90,155,213,0.15)]">
             СИНХРОНИЗИРОВАТЬ
         </button>
     </div>
 </div>
 
 <script>
-// 1. ИНИЦИАЛИЗАЦИЯ TELEGRAM
 let tg = null;
 try {
     if (window.Telegram && window.Telegram.WebApp) {
@@ -108,7 +142,6 @@ if (isNew) {
     onb.classList.add('flex');
 }
 
-// 2. НАСТРОЙКА РАДАРА И ДАННЫХ
 const canvas = document.getElementById('starCanvas');
 const ctx = canvas.getContext('2d');
 const labelsContainer = document.getElementById('labels');
@@ -118,80 +151,77 @@ const sphereNamesHTML = [
   "ОТНОШЕНИЯ<br>И ЛЮБОВЬ", "ДЕТИ И<br>РОДИТЕЛЬСТВО", "ЗДОРОВЬЕ<br>И ЭНЕРГИЯ", "ФИНАНСЫ И<br>СТАБИЛЬНОСТЬ",
   "САМОРЕАЛИЗАЦИЯ", "ЛИЧНОСТЬ И<br>ВНУТРЕННИЙ МИР", "СОЦИАЛЬНОЕ<br>ОКРУЖЕНИЕ", "СМЫСЛ И<br>БУДУЩЕЕ"
 ];
-
-// Плоские названия для подписей над ползунками
 const sphereNamesFlat = sphereNamesHTML.map(name => name.replace('<br>', ' '));
 
-// Загрузка стартовых метрик (сначала из URL, затем из LocalStorage, иначе 50)
+// Загрузка состояния (URL -> LocalStorage -> Default)
+const STORAGE_KEY = 'absolute_metrics_v4';
 const mParam = urlParams.get('m');
-let targetMetrics = [50, 50, 50, 50, 50, 50, 50, 50];
+let currentMetrics = [50, 50, 50, 50, 50, 50, 50, 50];
 
 if (mParam) {
-    targetMetrics = mParam.replace(/[\[\]\s]/g, '').split(',').map(Number);
+    const parsed = mParam.replace(/[\[\]\s]/g, '').split(',').map(Number);
+    if (parsed.length === 8 && !parsed.some(isNaN)) {
+        currentMetrics = parsed;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
+    }
 } else {
     try {
-        const savedState = localStorage.getItem('absolute_sync_8_state');
-        if (savedState) targetMetrics = JSON.parse(savedState);
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const parsedSaved = JSON.parse(saved);
+            if (parsedSaved.length === 8) currentMetrics = parsedSaved;
+        }
     } catch (e) {}
 }
 
-// 3. ГЕНЕРАЦИЯ ИНТЕРФЕЙСА УПРАВЛЕНИЯ (ПОЛЗУНКОВ) И ЯРЛЫКОВ РАДАРА
 const labelElements = [];
 const slidersContainer = document.getElementById('sliders-container');
 
 for (let i = 0; i < 8; i++) {
-    // Ярлыки для канваса
     const label = document.createElement('div');
     label.className = 'sphere-label';
     labelsContainer.appendChild(label);
     labelElements.push(label);
 
-    // Слайдеры для панели управления
     const sliderWrapper = document.createElement('div');
     sliderWrapper.className = 'w-full flex flex-col';
-    
     sliderWrapper.innerHTML = `
-        <div class="flex justify-between w-full mb-2">
-            <span class="text-[10px] tracking-wider uppercase text-white/70">${sphereNamesFlat[i]}</span>
-            <span class="text-[10px] text-[var(--accent)] font-bold" id="val-${i}">${targetMetrics[i]}%</span>
+        <div class="flex justify-between w-full mb-1">
+            <span class="text-[9px] tracking-wider uppercase text-white/70">${sphereNamesFlat[i]}</span>
+            <span class="text-[10px] text-[var(--accent)] font-medium" id="val-${i}">${currentMetrics[i]}%</span>
         </div>
-        <input type="range" min="0" max="100" value="${targetMetrics[i]}" id="slider-${i}">
+        <input type="range" min="0" max="100" value="${currentMetrics[i]}" id="slider-${i}">
     `;
     slidersContainer.appendChild(sliderWrapper);
 
-    // Логика перетаскивания ползунков
     const sliderInput = document.getElementById(`slider-${i}`);
     const valDisplay = document.getElementById(`val-${i}`);
 
     sliderInput.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value);
-        targetMetrics[i] = val;
+        const val = parseInt(e.target.value, 10);
+        currentMetrics[i] = val;
         valDisplay.innerText = `${val}%`;
-        
-        // Перерисовываем радар в реальном времени
-        drawStar(targetMetrics);
-        
-        // Тактильная отдача при движении (Haptic Feedback)
+        drawStar(currentMetrics);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(err) {}
         if (tg && tg.HapticFeedback && val % 5 === 0) {
             tg.HapticFeedback.selectionChanged();
         }
     });
 }
 
-// 4. ФУНКЦИЯ ОТРИСОВКИ РАДАРА
 function drawStar(values) {
     const size = 300; 
     canvas.width = size; 
     canvas.height = size;
     const centerX = size / 2; 
     const centerY = size / 2; 
-    const minR = 25; 
-    const maxR = 90; 
+    const minR = 24; 
+    const maxR = 86; 
     const points = [];
 
     ctx.clearRect(0, 0, size, size); 
     
-    // Рисуем сетку-паутину
+    // Сетка
     ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
     ctx.lineWidth = 1;
     for(let j = 0; j <= 3; j++) {
@@ -208,9 +238,9 @@ function drawStar(values) {
         ctx.stroke();
     }
 
-    // Вычисляем точки данных
+    // Точки
     for (let i = 0; i < 8; i++) {
-        const val = values[i] || 0; 
+        const val = values[i] !== undefined ? values[i] : 50; 
         const r = minR + (val/100) * (maxR - minR);
         const a = (i * 45 - 90) * (Math.PI/180);
         
@@ -218,8 +248,7 @@ function drawStar(values) {
         const y = centerY + r * Math.sin(a);
         points.push({x, y});
 
-        // Позиционируем HTML-ярлыки
-        const labelDist = maxR + 35; 
+        const labelDist = maxR + 32; 
         const lx = centerX + labelDist * Math.cos(a);
         const ly = centerY + labelDist * Math.sin(a);
 
@@ -228,7 +257,7 @@ function drawStar(values) {
         labelElements[i].innerHTML = `${sphereNamesHTML[i]}<b>${Math.round(val)}%</b>`;
     }
 
-    // Рисуем саму фигуру
+    // Полигон
     if (points.length > 0) {
         ctx.beginPath();
         const first = points[0]; 
@@ -245,35 +274,32 @@ function drawStar(values) {
         ctx.closePath();
         
         ctx.strokeStyle = themeColor; 
-        ctx.lineWidth = 2.5; 
+        ctx.lineWidth = 2; 
         ctx.stroke();
         
         const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
-        grad.addColorStop(0, themeColor + '90'); 
-        grad.addColorStop(1, themeColor + '15');
+        grad.addColorStop(0, themeColor + '80'); 
+        grad.addColorStop(1, themeColor + '10');
         ctx.fillStyle = grad; 
         ctx.fill();
     }
 }
 
-// Первичная отрисовка графика
-drawStar(targetMetrics);
+drawStar(currentMetrics);
 
-// 5. ОТПРАВКА ДАННЫХ
 function sendDataAndClose() {
-    // Сохраняем стейт в браузере
-    try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
     
-    let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const botUsername = "Absolute_Personal_Assistant_bot"; 
-    let payload = { tz: tz, metrics: targetMetrics };
+    const payload = { tz: tz, metrics: currentMetrics };
 
     if (isNew) {
         const name = document.getElementById('userName').value.trim();
         const gender = document.getElementById('userGender').value;
         if (!name || !gender) {
-            if(tg && tg.showAlert) tg.showAlert("Введи имя и выбери пол, чтобы продолжить.");
-            else alert("Введи имя и выбери пол, чтобы продолжить.");
+            if(tg && tg.showAlert) tg.showAlert("Введи имя и выбери пол.");
+            else alert("Введи имя и выбери пол.");
             return;
         }
         payload.name = name;
@@ -286,16 +312,13 @@ function sendDataAndClose() {
 
     if (tg) {
         if (isNew) {
-            // Новичок: Отправляем JSON напрямую в чат
             tg.sendData(JSON.stringify(payload));
         } else {
-            // Существующий: Формируем Deep Link с новыми метриками
-            const metricsStr = targetMetrics.join('_');
+            const metricsStr = currentMetrics.join('_');
             tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done_${metricsStr}`);
             setTimeout(() => { tg.close(); }, 150);
         }
     } else {
-        console.log("WebApp запущен вне Telegram. Payload:", payload);
         alert("Данные сохранены локально.");
     }
 } 
