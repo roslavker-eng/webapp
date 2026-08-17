@@ -29,174 +29,167 @@ z-index: 10; line-height: 1.2;
 </style>
 </head>
 <body class="flex flex-col items-center justify-center min-h-screen">
+
 <div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative">
 <div class="header-group">
 <h1 class="title-main">СИНХРОСФЕРА</h1>
 <p class="title-sub">Система 8 Граней</p>
 <div class="h-[1px] w-24 bg-[var(--accent)] opacity-30"></div>
 </div>
+
 <div id="starContainer" class="relative mt-8 w-[350px] h-[350px] flex items-center justify-center">
 <canvas id="starCanvas"></canvas>
 <div id="labels"></div>
 </div>
+
 <div class="mt-10 relative z-50">
 <button onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-white/20 px-10 py-3 text-[10px] tracking-[0.2em] uppercase active:scale-95 transition-all">ЗАКРЫТЬ</button>
 </div>
 </div>
 
 <script>
-        let tg = null;
-        try {
-            if (window.Telegram && window.Telegram.WebApp) {
-                tg = window.Telegram.WebApp;
-                tg.expand(); tg.ready();
-            }
-        } catch (e) { console.warn("Telegram SDK blocked"); }
-        
-        const canvas = document.getElementById('starCanvas');
-        const ctx = canvas.getContext('2d');
-        const labelsContainer = document.getElementById('labels');
-        const themeColor = '#5A9BD5';
+let tg = null;
+try {
+if (window.Telegram && window.Telegram.WebApp) {
+tg = window.Telegram.WebApp;
+tg.expand(); tg.ready();
+}
+} catch (e) { console.warn("Telegram SDK blocked"); }
 
-        const sphereNames = [
-            "ВЕРА",      // 0° (Сверху)
-            "ЯСНОСТЬ",   // 45°
-            "ЦЕЛЬ",      // 90° (Справа)
-            "ИЗМЕНЕНИЯ", // 135°
-            "ЭКСТАЗ",    // 180° (Снизу)
-            "БАЛАНС",    // 225°
-            "ГРАНИЦЫ",   // 270° (Слева)
-            "ЛОГИКА"     // 315°
-        ];
+const canvas = document.getElementById('starCanvas');
+const ctx = canvas.getContext('2d');
+const labelsContainer = document.getElementById('labels');
+const themeColor = '#5A9BD5';
 
-        const labelElements = [];
-        for (let i = 0; i < 8; i++) {
-            const label = document.createElement('div');
-            label.className = 'sphere-label';
-            labelsContainer.appendChild(label);
-            labelElements.push(label);
-        }
+// [ОБНОВЛЕНО]: Новые 8 сфер. Использован <br> для красивого центрирования длинных названий.
+const sphereNames = [
+  "ОТНОШЕНИЯ<br>И ЛЮБОВЬ",         // 0° (Сверху)
+  "ДЕТИ И<br>РОДИТЕЛЬСТВО",       // 45°
+  "ЗДОРОВЬЕ<br>И ЭНЕРГИЯ",        // 90° (Справа)
+  "ФИНАНСЫ И<br>СТАБИЛЬНОСТЬ",    // 135°
+  "САМОРЕАЛИЗАЦИЯ",               // 180° (Снизу)
+  "ЛИЧНОСТЬ И<br>ВНУТРЕННИЙ МИР", // 225°
+  "СОЦИАЛЬНОЕ<br>ОКРУЖЕНИЕ",      // 270° (Слева)
+  "СМЫСЛ И<br>БУДУЩЕЕ"            // 315°
+];
 
-        function drawStar(values) {
-            const size = 350; canvas.width = size; canvas.height = size;
-            const centerX = size/2; const centerY = size/2; 
-            const minR = 30; 
-            const maxR = 100; 
-            const points = [];
-            ctx.clearRect(0,0,size,size); 
-            
-            ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
-            ctx.lineWidth = 1;
-            for(let j=0; j<=3; j++) {
-                const gridR = minR + (j/3) * (maxR - minR);
-                ctx.beginPath(); ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); ctx.stroke();
-            }
-            for (let i = 0; i < 8; i++) {
-                const a = (i * 45 - 90) * (Math.PI/180);
-                ctx.beginPath();
-                ctx.moveTo(centerX, centerY);
-                ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
-                ctx.stroke();
-            }
+const labelElements = [];
+for (let i = 0; i < 8; i++) {
+const label = document.createElement('div');
+label.className = 'sphere-label';
+labelsContainer.appendChild(label);
+labelElements.push(label);
+}
 
-            for (let i = 0; i < 8; i++) {
-                const val = values[i] || 50; 
-                const r = minR + (val/100) * (maxR - minR);
-                const a = (i * 45 - 90) * (Math.PI/180);
-                const x = centerX + r * Math.cos(a);
-                const y = centerY + r * Math.sin(a);
-                points.push({x, y});
-                
-                const labelDist = maxR + 40;
-                const lx = centerX + labelDist * Math.cos(a);
-                const ly = centerY + labelDist * Math.sin(a);
-                labelElements[i].style.left = `${lx}px`;
-                labelElements[i].style.top = `${ly}px`;
-                labelElements[i].innerHTML = `${sphereNames[i]}<b>${Math.round(val)}%</b>`;
-            }
+function drawStar(values) {
+const size = 350; canvas.width = size; canvas.height = size;
+const centerX = size/2; const centerY = size/2; 
+const minR = 30; 
+const maxR = 100; 
+const points = [];
 
-            if (points.length > 0) {
-                ctx.beginPath();
-                const first = points[0]; const last = points[points.length - 1];
-                ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
-                for (let i = 0; i < points.length; i++) {
-                    const p0 = points[i]; const p1 = points[(i + 1) % points.length];
-                    const midX = (p0.x + p1.x) / 2; const midY = (p0.y + p1.y) / 2;
-                    ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
-                }
-                ctx.closePath();
-                ctx.strokeStyle = themeColor; ctx.lineWidth = 2.5; ctx.stroke();
-                const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
-                grad.addColorStop(0, themeColor + '90'); grad.addColorStop(1, themeColor + '15');
-                ctx.fillStyle = grad; ctx.fill();
-            }
-        }
+ctx.clearRect(0,0,size,size); 
+ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
+ctx.lineWidth = 1;
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const mParam = urlParams.get('m');
-        const targetMetrics = mParam ? mParam.replace(/[\[\]\s]/g, '').split(',').map(Number) : [50, 50, 50, 50, 50, 50, 50, 50];
-        
-        let oldMetrics = [40, 40, 40, 40, 40, 40, 40, 40];
-        try {
-            const savedState = localStorage.getItem('absolute_sync_8_state');
-            if (savedState) oldMetrics = JSON.parse(savedState);
-        } catch (e) {}
+for(let j=0; j<=3; j++) {
+const gridR = minR + (j/3) * (maxR - minR);
+ctx.beginPath(); ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); ctx.stroke();
+}
 
-        drawStar(oldMetrics);
-        try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
+for (let i = 0; i < 8; i++) {
+const a = (i * 45 - 90) * (Math.PI/180);
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
+ctx.stroke();
+}
 
-        const animationDuration = 2500; 
-        let startTime = null;
+for (let i = 0; i < 8; i++) {
+const val = values[i] || 50; 
+const r = minR + (val/100) * (maxR - minR);
+const a = (i * 45 - 90) * (Math.PI/180);
+const x = centerX + r * Math.cos(a);
+const y = centerY + r * Math.sin(a);
+points.push({x, y});
 
-        function animate(currentTime) {
-            if (!startTime) startTime = currentTime;
-            const elapsed = currentTime - startTime;
-            let progress = Math.min(elapsed / animationDuration, 1);
-            
-            // Упругая анимация: стандартная кривая easeOutBack
-            const p = progress - 1;
-            const c1 = 1.70158;
-            const c3 = c1 + 1;
-            const easeOutBack = 1 + c3 * Math.pow(p, 3) + c1 * Math.pow(p, 2);
-            
-            const currentMetrics = targetMetrics.map((targetVal, i) => {
-                const startVal = oldMetrics[i] || 40;
-                return startVal + (targetVal - startVal) * easeOutBack;
-            });
-            
-            drawStar(currentMetrics);
-            
-            if (progress < 1) {
-                requestAnimationFrame(animate);
-            } else {
-                drawStar(targetMetrics);
-            }
-        }
+const labelDist = maxR + 45; // Слегка отодвинул ярлыки от центра, чтобы текст не цеплял углы
+const lx = centerX + labelDist * Math.cos(a);
+const ly = centerY + labelDist * Math.sin(a);
 
-        setTimeout(() => { requestAnimationFrame(animate); }, 800);
+labelElements[i].style.left = `${lx}px`;
+labelElements[i].style.top = `${ly}px`;
+labelElements[i].innerHTML = `${sphereNames[i]}<b>${Math.round(val)}%</b>`;
+}
 
-        function sendDataAndClose() {
-            let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            const botUsername = "Absolute_Personal_Assistant_bot"; 
+if (points.length > 0) {
+ctx.beginPath();
+const first = points[0]; const last = points[points.length - 1];
+ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
+for (let i = 0; i < points.length; i++) {
+const p0 = points[i]; const p1 = points[(i + 1) % points.length];
+const midX = (p0.x + p1.x) / 2; const midY = (p0.y + p1.y) / 2;
+ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+}
+ctx.closePath();
+ctx.strokeStyle = themeColor; ctx.lineWidth = 2.5; ctx.stroke();
+const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
+grad.addColorStop(0, themeColor + '90'); grad.addColorStop(1, themeColor + '15');
+ctx.fillStyle = grad; ctx.fill();
+}
+}
 
-            if (tg) {
-                // 1. Сценарий новичка (Анкета)
-                // Если открыто через нижнюю кнопку, sendData сработает, передаст данные роутеру, 
-                // а Telegram МГНОВЕННО убьет окно (до выполнения setTimeout).
-                tg.sendData(tz);
-                
-                // 2. Сценарий старичка (Утренний отчет)
-                // Если открыто через инлайн-кнопку, sendData проигнорируется вхолостую.
-                // Тогда через 100 мс сработает запасной план: диплинк пнет роутер командой /start sync_done.
-                setTimeout(() => {
-                    tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done`);
-                    setTimeout(() => { tg.close(); }, 150);
-                }, 100);
-            } else {
-                console.log("Данные для отправки:", tz);
-            }
-        }       
-               
-    </script>
+const urlParams = new URLSearchParams(window.location.search);
+const mParam = urlParams.get('m');
+const targetMetrics = mParam ? mParam.replace(/[\[\]\s]/g, '').split(',').map(Number) : [50, 50, 50, 50, 50, 50, 50, 50];
+
+let oldMetrics = [40, 40, 40, 40, 40, 40, 40, 40];
+try {
+const savedState = localStorage.getItem('absolute_sync_8_state');
+if (savedState) oldMetrics = JSON.parse(savedState);
+} catch (e) {}
+drawStar(oldMetrics);
+try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
+
+const animationDuration = 2500; 
+let startTime = null;
+
+function animate(currentTime) {
+if (!startTime) startTime = currentTime;
+const elapsed = currentTime - startTime;
+let progress = Math.min(elapsed / animationDuration, 1);
+
+const p = progress - 1;
+const c1 = 1.70158;
+const c3 = c1 + 1;
+const easeOutBack = 1 + c3 * Math.pow(p, 3) + c1 * Math.pow(p, 2);
+
+const currentMetrics = targetMetrics.map((targetVal, i) => {
+const startVal = oldMetrics[i] || 40;
+return startVal + (targetVal - startVal) * easeOutBack;
+});
+drawStar(currentMetrics);
+if (progress < 1) {
+requestAnimationFrame(animate);
+} else {
+drawStar(targetMetrics);
+}
+}
+setTimeout(() => { requestAnimationFrame(animate); }, 800);
+
+function sendDataAndClose() {
+let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const botUsername = "Absolute_Personal_Assistant_bot"; 
+if (tg) {
+tg.sendData(tz);
+setTimeout(() => {
+tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done`);
+setTimeout(() => { tg.close(); }, 150);
+}, 100);
+} else {
+console.log("Данные для отправки:", tz);
+}
+} 
+</script>
 </body>
 </html>
