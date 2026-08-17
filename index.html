@@ -10,190 +10,262 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400&display=swap');
 :root { --accent: #5A9BD5; --bg-deep: #0a1628; --bg-light: #1c3554; }
 body { 
-background: radial-gradient(circle at center, var(--bg-light) 0%, var(--bg-deep) 100%);
-color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; margin: 0; 
+    background: radial-gradient(circle at top, var(--bg-light) 0%, var(--bg-deep) 100%);
+    color: #fff; font-family: 'Inter', sans-serif; margin: 0; 
+    overscroll-behavior-y: none; /* Убирает пружинящий скролл iOS */
 }
-.fade-in { animation: fadeIn 1.2s ease-out forwards; }
-@keyframes fadeIn { 0% { opacity: 0; filter: blur(10px); } 100% { opacity: 1; filter: blur(0); } }
-canvas { filter: drop-shadow(0 0 25px rgba(90, 155, 213, 0.4)); z-index: 5; }
-.header-group { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; }
-.title-main { font-size: 18px; font-weight: 100; line-height: 1; letter-spacing: 0.8em; text-transform: uppercase; opacity: 0.9; margin-bottom: 8px; margin-right: -0.8em; }
-.title-sub { font-size: 9px; letter-spacing: 0.35em; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-bottom: 12px; margin-right: -0.35em; }
+.fade-in { animation: fadeIn 0.8s ease-out forwards; }
+@keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+canvas { filter: drop-shadow(0 0 20px rgba(90, 155, 213, 0.3)); z-index: 5; }
+
+/* Стилизация неоновых ползунков (SOTA) */
+input[type=range] {
+    -webkit-appearance: none; width: 100%; background: transparent; margin: 10px 0;
+}
+input[type=range]:focus { outline: none; }
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%; height: 4px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.1); border-radius: 2px;
+}
+input[type=range]::-webkit-slider-thumb {
+    height: 18px; width: 18px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    -webkit-appearance: none; margin-top: -7px;
+    box-shadow: 0 0 12px var(--accent);
+    transition: transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+
 .sphere-label {
-position: absolute; font-size: 9px; color: rgba(255,255,255,0.7);
-text-transform: uppercase; letter-spacing: 0.1em; text-align: center;
-pointer-events: none; white-space: nowrap; transform: translate(-50%, -50%);
-z-index: 10; line-height: 1.2;
+    position: absolute; font-size: 9px; color: rgba(255,255,255,0.7);
+    text-transform: uppercase; letter-spacing: 0.1em; text-align: center;
+    pointer-events: none; white-space: nowrap; transform: translate(-50%, -50%);
+    z-index: 10; line-height: 1.2;
 }
 .sphere-label b { color: var(--accent); font-size: 11px; display: block; margin-top: 2px; font-weight: 400; }
-input, select { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); outline: none; transition: 0.3s; }
-input:focus, select:focus { border-color: var(--accent); background: rgba(255, 255, 255, 0.1); }
+input[type=text], select { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); outline: none; transition: 0.3s; }
+input[type=text]:focus, select:focus { border-color: var(--accent); background: rgba(255, 255, 255, 0.1); }
 </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen">
+<body class="flex flex-col h-screen overflow-y-auto">
 
-<div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative">
-<div class="header-group">
-<h1 class="title-main">СИНХРОСФЕРА</h1>
-<p class="title-sub">Система 8 Граней</p>
-<div class="h-[1px] w-24 bg-[var(--accent)] opacity-30"></div>
-</div>
+<div id="main-ui" class="fade-in flex flex-col items-center z-10 w-full relative pb-12 pt-6">
+    
+    <!-- Заголовок -->
+    <div class="flex flex-col items-center w-full text-center">
+        <h1 class="text-[18px] font-[100] leading-none tracking-[0.8em] uppercase opacity-90 mb-2 -mr-[0.8em]">СИНХРОСФЕРА</h1>
+        <p class="text-[9px] tracking-[0.35em] text-white/40 uppercase mb-3 -mr-[0.35em]">Система 8 Граней</p>
+        <div class="h-[1px] w-24 bg-[var(--accent)] opacity-30"></div>
+    </div>
 
-<div id="starContainer" class="relative mt-8 w-[350px] h-[350px] flex items-center justify-center">
-<canvas id="starCanvas"></canvas>
-<div id="labels"></div>
-</div>
+    <!-- Радар (График) -->
+    <div id="starContainer" class="relative mt-4 w-[300px] h-[300px] flex items-center justify-center">
+        <canvas id="starCanvas"></canvas>
+        <div id="labels"></div>
+    </div>
 
-<!-- БЛОК ОНБОРДИНГА (Показывается только новичкам) -->
-<div id="onboarding-fields" class="hidden flex-col items-center mt-2 space-y-3 z-50 w-full px-10">
-    <input type="text" id="userName" placeholder="Твоё имя" class="w-full max-w-[200px] px-4 py-2 text-white text-[11px] text-center tracking-wider uppercase rounded-none placeholder-white/40">
-    <select id="userGender" class="w-full max-w-[200px] px-4 py-2 text-white text-[11px] text-center tracking-wider uppercase rounded-none appearance-none cursor-pointer">
-        <option value="" disabled selected class="text-black">Твой пол</option>
-        <option value="мужчина" class="text-black">Мужчина</option>
-        <option value="женщина" class="text-black">Женщина</option>
-    </select>
-</div>
+    <!-- Интерактивные ползунки (Генерируются через JS) -->
+    <div id="sliders-container" class="w-full max-w-[320px] mt-6 flex flex-col gap-5 px-4">
+        <!-- Сюда JS вставит 8 слайдеров -->
+    </div>
 
-<div class="mt-6 relative z-50">
-<button onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-white/20 px-10 py-3 text-[10px] tracking-[0.2em] uppercase active:scale-95 transition-all">ЗАКРЫТЬ</button>
-</div>
+    <!-- БЛОК ОНБОРДИНГА (Показывается только новичкам) -->
+    <div id="onboarding-fields" class="hidden flex-col items-center mt-8 space-y-3 z-50 w-full px-4">
+        <div class="h-[1px] w-full max-w-[200px] bg-white/10 mb-2"></div>
+        <input type="text" id="userName" placeholder="Твоё имя" class="w-full max-w-[200px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none placeholder-white/40">
+        <select id="userGender" class="w-full max-w-[200px] px-4 py-3 text-white text-[11px] text-center tracking-wider uppercase rounded-none appearance-none cursor-pointer">
+            <option value="" disabled selected class="text-black">Твой пол</option>
+            <option value="мужчина" class="text-black">Мужчина</option>
+            <option value="женщина" class="text-black">Женщина</option>
+        </select>
+    </div>
+
+    <!-- Кнопка отправки -->
+    <div class="mt-10 relative z-50">
+        <button onclick="sendDataAndClose()" class="cursor-pointer backdrop-blur-md bg-white/5 border border-[var(--accent)] text-[var(--accent)] px-12 py-4 text-[11px] tracking-[0.2em] uppercase active:scale-95 transition-all shadow-[0_0_15px_rgba(90,155,213,0.2)]">
+            СИНХРОНИЗИРОВАТЬ
+        </button>
+    </div>
 </div>
 
 <script>
+// 1. ИНИЦИАЛИЗАЦИЯ TELEGRAM
 let tg = null;
 try {
-if (window.Telegram && window.Telegram.WebApp) {
-tg = window.Telegram.WebApp;
-tg.expand(); tg.ready();
-}
-} catch (e) { console.warn("Telegram SDK blocked"); }
+    if (window.Telegram && window.Telegram.WebApp) {
+        tg = window.Telegram.WebApp;
+        tg.expand(); 
+        tg.ready();
+    }
+} catch (e) { console.warn("Telegram SDK error"); }
 
 const urlParams = new URLSearchParams(window.location.search);
 const isNew = urlParams.get('new') === '1';
 
 if (isNew) {
-    document.getElementById('onboarding-fields').classList.remove('hidden');
-    document.getElementById('onboarding-fields').classList.add('flex');
+    const onb = document.getElementById('onboarding-fields');
+    onb.classList.remove('hidden');
+    onb.classList.add('flex');
 }
 
+// 2. НАСТРОЙКА РАДАРА И ДАННЫХ
 const canvas = document.getElementById('starCanvas');
 const ctx = canvas.getContext('2d');
 const labelsContainer = document.getElementById('labels');
 const themeColor = '#5A9BD5';
 
-const sphereNames = [
+const sphereNamesHTML = [
   "ОТНОШЕНИЯ<br>И ЛЮБОВЬ", "ДЕТИ И<br>РОДИТЕЛЬСТВО", "ЗДОРОВЬЕ<br>И ЭНЕРГИЯ", "ФИНАНСЫ И<br>СТАБИЛЬНОСТЬ",
   "САМОРЕАЛИЗАЦИЯ", "ЛИЧНОСТЬ И<br>ВНУТРЕННИЙ МИР", "СОЦИАЛЬНОЕ<br>ОКРУЖЕНИЕ", "СМЫСЛ И<br>БУДУЩЕЕ"
 ];
 
-const labelElements = [];
-for (let i = 0; i < 8; i++) {
-const label = document.createElement('div');
-label.className = 'sphere-label';
-labelsContainer.appendChild(label);
-labelElements.push(label);
-}
+// Плоские названия для подписей над ползунками
+const sphereNamesFlat = sphereNamesHTML.map(name => name.replace('<br>', ' '));
 
-function drawStar(values) {
-const size = 350; canvas.width = size; canvas.height = size;
-const centerX = size/2; const centerY = size/2; 
-const minR = 30; 
-const maxR = 100; 
-const points = [];
-
-ctx.clearRect(0,0,size,size); 
-ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
-ctx.lineWidth = 1;
-
-for(let j=0; j<=3; j++) {
-const gridR = minR + (j/3) * (maxR - minR);
-ctx.beginPath(); ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); ctx.stroke();
-}
-
-for (let i = 0; i < 8; i++) {
-const a = (i * 45 - 90) * (Math.PI/180);
-ctx.beginPath();
-ctx.moveTo(centerX, centerY);
-ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
-ctx.stroke();
-}
-
-for (let i = 0; i < 8; i++) {
-const val = values[i] || 50; 
-const r = minR + (val/100) * (maxR - minR);
-const a = (i * 45 - 90) * (Math.PI/180);
-const x = centerX + r * Math.cos(a);
-const y = centerY + r * Math.sin(a);
-points.push({x, y});
-
-const labelDist = maxR + 45; 
-const lx = centerX + labelDist * Math.cos(a);
-const ly = centerY + labelDist * Math.sin(a);
-
-labelElements[i].style.left = `${lx}px`;
-labelElements[i].style.top = `${ly}px`;
-labelElements[i].innerHTML = `${sphereNames[i]}<b>${Math.round(val)}%</b>`;
-}
-
-if (points.length > 0) {
-ctx.beginPath();
-const first = points[0]; const last = points[points.length - 1];
-ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
-for (let i = 0; i < points.length; i++) {
-const p0 = points[i]; const p1 = points[(i + 1) % points.length];
-const midX = (p0.x + p1.x) / 2; const midY = (p0.y + p1.y) / 2;
-ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
-}
-ctx.closePath();
-ctx.strokeStyle = themeColor; ctx.lineWidth = 2.5; ctx.stroke();
-const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
-grad.addColorStop(0, themeColor + '90'); grad.addColorStop(1, themeColor + '15');
-ctx.fillStyle = grad; ctx.fill();
-}
-}
-
+// Загрузка стартовых метрик (сначала из URL, затем из LocalStorage, иначе 50)
 const mParam = urlParams.get('m');
-let targetMetrics = mParam ? mParam.replace(/[\[\]\s]/g, '').split(',').map(Number) : [50, 50, 50, 50, 50, 50, 50, 50];
-let oldMetrics = [40, 40, 40, 40, 40, 40, 40, 40];
+let targetMetrics = [50, 50, 50, 50, 50, 50, 50, 50];
 
-try {
-const savedState = localStorage.getItem('absolute_sync_8_state');
-if (savedState) oldMetrics = JSON.parse(savedState);
-} catch (e) {}
-
-drawStar(oldMetrics);
-try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
-
-const animationDuration = 2500; 
-let startTime = null;
-
-function animate(currentTime) {
-if (!startTime) startTime = currentTime;
-const elapsed = currentTime - startTime;
-let progress = Math.min(elapsed / animationDuration, 1);
-
-const p = progress - 1;
-const c1 = 1.70158;
-const c3 = c1 + 1;
-const easeOutBack = 1 + c3 * Math.pow(p, 3) + c1 * Math.pow(p, 2);
-
-const currentMetrics = targetMetrics.map((targetVal, i) => {
-const startVal = oldMetrics[i] || 40;
-return startVal + (targetVal - startVal) * easeOutBack;
-});
-drawStar(currentMetrics);
-if (progress < 1) {
-requestAnimationFrame(animate);
+if (mParam) {
+    targetMetrics = mParam.replace(/[\[\]\s]/g, '').split(',').map(Number);
 } else {
-drawStar(targetMetrics);
+    try {
+        const savedState = localStorage.getItem('absolute_sync_8_state');
+        if (savedState) targetMetrics = JSON.parse(savedState);
+    } catch (e) {}
 }
-}
-setTimeout(() => { requestAnimationFrame(animate); }, 800);
 
+// 3. ГЕНЕРАЦИЯ ИНТЕРФЕЙСА УПРАВЛЕНИЯ (ПОЛЗУНКОВ) И ЯРЛЫКОВ РАДАРА
+const labelElements = [];
+const slidersContainer = document.getElementById('sliders-container');
+
+for (let i = 0; i < 8; i++) {
+    // Ярлыки для канваса
+    const label = document.createElement('div');
+    label.className = 'sphere-label';
+    labelsContainer.appendChild(label);
+    labelElements.push(label);
+
+    // Слайдеры для панели управления
+    const sliderWrapper = document.createElement('div');
+    sliderWrapper.className = 'w-full flex flex-col';
+    
+    sliderWrapper.innerHTML = `
+        <div class="flex justify-between w-full mb-2">
+            <span class="text-[10px] tracking-wider uppercase text-white/70">${sphereNamesFlat[i]}</span>
+            <span class="text-[10px] text-[var(--accent)] font-bold" id="val-${i}">${targetMetrics[i]}%</span>
+        </div>
+        <input type="range" min="0" max="100" value="${targetMetrics[i]}" id="slider-${i}">
+    `;
+    slidersContainer.appendChild(sliderWrapper);
+
+    // Логика перетаскивания ползунков
+    const sliderInput = document.getElementById(`slider-${i}`);
+    const valDisplay = document.getElementById(`val-${i}`);
+
+    sliderInput.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        targetMetrics[i] = val;
+        valDisplay.innerText = `${val}%`;
+        
+        // Перерисовываем радар в реальном времени
+        drawStar(targetMetrics);
+        
+        // Тактильная отдача при движении (Haptic Feedback)
+        if (tg && tg.HapticFeedback && val % 5 === 0) {
+            tg.HapticFeedback.selectionChanged();
+        }
+    });
+}
+
+// 4. ФУНКЦИЯ ОТРИСОВКИ РАДАРА
+function drawStar(values) {
+    const size = 300; 
+    canvas.width = size; 
+    canvas.height = size;
+    const centerX = size / 2; 
+    const centerY = size / 2; 
+    const minR = 25; 
+    const maxR = 90; 
+    const points = [];
+
+    ctx.clearRect(0, 0, size, size); 
+    
+    // Рисуем сетку-паутину
+    ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
+    ctx.lineWidth = 1;
+    for(let j = 0; j <= 3; j++) {
+        const gridR = minR + (j/3) * (maxR - minR);
+        ctx.beginPath(); 
+        ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); 
+        ctx.stroke();
+    }
+    for (let i = 0; i < 8; i++) {
+        const a = (i * 45 - 90) * (Math.PI/180);
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
+        ctx.stroke();
+    }
+
+    // Вычисляем точки данных
+    for (let i = 0; i < 8; i++) {
+        const val = values[i] || 0; 
+        const r = minR + (val/100) * (maxR - minR);
+        const a = (i * 45 - 90) * (Math.PI/180);
+        
+        const x = centerX + r * Math.cos(a);
+        const y = centerY + r * Math.sin(a);
+        points.push({x, y});
+
+        // Позиционируем HTML-ярлыки
+        const labelDist = maxR + 35; 
+        const lx = centerX + labelDist * Math.cos(a);
+        const ly = centerY + labelDist * Math.sin(a);
+
+        labelElements[i].style.left = `${lx}px`;
+        labelElements[i].style.top = `${ly}px`;
+        labelElements[i].innerHTML = `${sphereNamesHTML[i]}<b>${Math.round(val)}%</b>`;
+    }
+
+    // Рисуем саму фигуру
+    if (points.length > 0) {
+        ctx.beginPath();
+        const first = points[0]; 
+        const last = points[points.length - 1];
+        ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
+        
+        for (let i = 0; i < points.length; i++) {
+            const p0 = points[i]; 
+            const p1 = points[(i + 1) % points.length];
+            const midX = (p0.x + p1.x) / 2; 
+            const midY = (p0.y + p1.y) / 2;
+            ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+        }
+        ctx.closePath();
+        
+        ctx.strokeStyle = themeColor; 
+        ctx.lineWidth = 2.5; 
+        ctx.stroke();
+        
+        const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
+        grad.addColorStop(0, themeColor + '90'); 
+        grad.addColorStop(1, themeColor + '15');
+        ctx.fillStyle = grad; 
+        ctx.fill();
+    }
+}
+
+// Первичная отрисовка графика
+drawStar(targetMetrics);
+
+// 5. ОТПРАВКА ДАННЫХ
 function sendDataAndClose() {
+    // Сохраняем стейт в браузере
+    try { localStorage.setItem('absolute_sync_8_state', JSON.stringify(targetMetrics)); } catch(e) {}
+    
     let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const botUsername = "Absolute_Personal_Assistant_bot"; 
-    
     let payload = { tz: tz, metrics: targetMetrics };
 
     if (isNew) {
@@ -208,16 +280,23 @@ function sendDataAndClose() {
         payload.gender = gender;
     }
 
+    if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred('success');
+    }
+
     if (tg) {
         if (isNew) {
+            // Новичок: Отправляем JSON напрямую в чат
             tg.sendData(JSON.stringify(payload));
         } else {
+            // Существующий: Формируем Deep Link с новыми метриками
             const metricsStr = targetMetrics.join('_');
             tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done_${metricsStr}`);
             setTimeout(() => { tg.close(); }, 150);
         }
     } else {
-        console.log("Payload:", payload);
+        console.log("WebApp запущен вне Telegram. Payload:", payload);
+        alert("Данные сохранены локально.");
     }
 } 
 </script>
