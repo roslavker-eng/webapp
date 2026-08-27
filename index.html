@@ -322,7 +322,7 @@ function sendDataAndClose() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
     
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    const botUsername = "Absolute_Personal_Assistant_bot"; 
+    const botUsername = "AbsoluteRS_bot"; 
     const payload = { tz: tz, metrics: currentMetrics };
 
     if (isNew) {
