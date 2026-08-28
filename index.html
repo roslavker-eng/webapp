@@ -341,9 +341,8 @@ function animateRadar(startVals, endVals, durationMs) {
     }
     requestAnimationFrame(step);
 }
-
-// ЗАПУСК АНИМАЦИИ (Длительность 1200мс = 1.2 секунды)
-animateRadar(startMetrics, targetMetrics, 1200);
+// ЗАПУСК АНИМАЦИИ: Жесткий старт из центра (от нулей)
+animateRadar([0, 0, 0, 0, 0, 0, 0, 0], targetMetrics, 1200);
 
 // === ОТПРАВКА ДАННЫХ ===
 function sendDataAndClose() {
