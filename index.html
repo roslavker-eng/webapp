@@ -150,9 +150,8 @@ try {
 const urlParams = new URLSearchParams(window.location.search);
 const isNew = urlParams.get('new') === '1';
 
-// Базовые размеры радара в зависимости от статуса пользователя
+// Базовые размеры радара
 const RADAR_SIZE = isNew ? 220 : 320; 
-
 const starContainer = document.getElementById('starContainer');
 starContainer.style.width = `${RADAR_SIZE}px`;
 starContainer.style.height = `${RADAR_SIZE}px`;
@@ -165,11 +164,8 @@ if (isNew) {
     document.getElementById('sliders-container').classList.add('flex');
     document.getElementById('mainBtn').innerText = "СИНХРОНИЗИРОВАТЬ";
 } else {
-    // У старичков заголовок будет чуть больше
     document.getElementById('main-title').classList.replace('text-[14px]', 'text-[18px]');
     document.getElementById('title-line').classList.replace('w-16', 'w-24');
-    
-    // Добавляем небольшой отступ сверху, чтобы сбалансировать крупный радар
     document.getElementById('header-block').classList.add('mt-4');
 }
 
@@ -177,32 +173,45 @@ const canvas = document.getElementById('starCanvas');
 const ctx = canvas.getContext('2d');
 const labelsContainer = document.getElementById('labels');
 const themeColor = '#5A9BD5';
-
 const sphereNamesHTML = [
-  "ОТНОШЕНИЯ<br>И ЛЮБОВЬ", "ДЕТИ И<br>РОДИТЕЛЬСТВО", "ЗДОРОВЬЕ<br>И ЭНЕРГИЯ", "ФИНАНСЫ И<br>СТАБИЛЬНОСТЬ",
-  "САМОРЕАЛИЗАЦИЯ", "ЛИЧНОСТЬ И<br>ВНУТРЕННИЙ МИР", "СОЦИАЛЬНОЕ<br>ОКРУЖЕНИЕ", "СМЫСЛ И<br>БУДУЩЕЕ"
+    "ОТНОШЕНИЯ<br>И ЛЮБОВЬ", "ДЕТИ И<br>РОДИТЕЛЬСТВО", "ЗДОРОВЬЕ<br>И ЭНЕРГИЯ", "ФИНАНСЫ И<br>СТАБИЛЬНОСТЬ",
+    "САМОРЕАЛИЗАЦИЯ", "ЛИЧНОСТЬ И<br>ВНУТРЕННИЙ МИР", "СОЦИАЛЬНОЕ<br>ОКРУЖЕНИЕ", "СМЫСЛ И<br>БУДУЩЕЕ"
 ];
 const sphereNamesFlat = sphereNamesHTML.map(name => name.replace('<br>', ' '));
-
 const STORAGE_KEY = 'absolute_metrics_v4';
-const mParam = urlParams.get('m');
-let currentMetrics = [50, 50, 50, 50, 50, 50, 50, 50];
 
+// === ЛОГИКА ДАННЫХ (СТАРЫЕ И НОВЫЕ) ===
+const mParam = urlParams.get('m');
+let startMetrics = [50, 50, 50, 50, 50, 50, 50, 50]; // Откуда начинаем анимацию
+let targetMetrics = [50, 50, 50, 50, 50, 50, 50, 50]; // К чему стремимся
+
+// 1. Пытаемся достать старые метрики из кэша
+try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+        const parsedSaved = JSON.parse(saved);
+        if (parsedSaved.length === 8) {
+            startMetrics = [...parsedSaved];
+            targetMetrics = [...parsedSaved];
+        }
+    }
+} catch (e) {}
+
+// 2. Если есть mParam (пришли новые метрики), они становятся целью
 if (mParam) {
     const parsed = mParam.replace(/[\[\]\s]/g, '').split(',').map(Number);
     if (parsed.length === 8 && !parsed.some(isNaN)) {
-        currentMetrics = parsed;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
+        targetMetrics = [...parsed];
+        // Сразу сохраняем как новые актуальные для следующих запусков
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(targetMetrics)); } catch(e) {}
     }
-} else {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            const parsedSaved = JSON.parse(saved);
-            if (parsedSaved.length === 8) currentMetrics = parsedSaved;
-        }
-    } catch (e) {}
+} else if (isNew) {
+    // Если это новичок и mParam нет, красиво анимируем от нулей
+    startMetrics = [0, 0, 0, 0, 0, 0, 0, 0];
 }
+
+// Текущие метрики, которые будут привязаны к ползункам и отправке
+let currentMetrics = [...targetMetrics]; 
 
 const labelElements = [];
 const slidersContainer = document.getElementById('sliders-container');
@@ -232,69 +241,60 @@ for (let i = 0; i < 8; i++) {
             const val = parseInt(e.target.value, 10);
             currentMetrics[i] = val;
             valDisplay.innerText = `${val}%`;
-            drawStar(currentMetrics);
+            drawStar(currentMetrics); // При ручном вводе отрисовываем мгновенно
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(err) {}
             if (tg && tg.HapticFeedback && val % 5 === 0) tg.HapticFeedback.selectionChanged();
         });
     }
 }
 
+// === ОТРИСОВКА РАДАРА ===
 function drawStar(values) {
     const size = RADAR_SIZE; 
     canvas.width = size; 
     canvas.height = size;
     const centerX = size / 2; 
     const centerY = size / 2; 
-    
-    // Динамический радиус:
-    // Для новичка (220px) -> сетка от 15 до 65px
-    // Для старичка (320px) -> сетка от 25 до 95px
     const minR = isNew ? 15 : 25; 
     const maxR = isNew ? 65 : 95; 
     const points = [];
 
     ctx.clearRect(0, 0, size, size); 
-    
     ctx.strokeStyle = 'rgba(90, 155, 213, 0.12)';
     ctx.lineWidth = 1;
+
+    // Сетка радара
     for(let j = 0; j <= 3; j++) {
         const gridR = minR + (j/3) * (maxR - minR);
         ctx.beginPath(); 
         ctx.arc(centerX, centerY, gridR, 0, Math.PI*2); 
         ctx.stroke();
     }
-    for (let i = 0; i < 8; i++) {
-        const a = (i * 45 - 90) * (Math.PI/180);
-        ctx.beginPath();
-        ctx.moveTo(centerX, centerY);
-        ctx.lineTo(centerX + maxR * Math.cos(a), centerY + maxR * Math.sin(a));
-        ctx.stroke();
-    }
 
+    // ВЫЧИСЛЕНИЕ ТОЧЕК И ЯРЛЫКОВ (этот цикл был сломан)
     for (let i = 0; i < 8; i++) {
-        const val = values[i] !== undefined ? values[i] : 50; 
-        const r = minR + (val/100) * (maxR - minR);
-        const a = (i * 45 - 90) * (Math.PI/180);
-        
-        const x = centerX + r * Math.cos(a);
-        const y = centerY + r * Math.sin(a);
-        points.push({x, y});
+        const val = values[i];
+        // Начинаем с 12 часов (-Math.PI/2) и идем по кругу
+        const a = -Math.PI / 2 + (Math.PI * 2 * i) / 8;
+        const r = minR + (val / 100) * (maxR - minR);
+        points.push({ x: centerX + r * Math.cos(a), y: centerY + r * Math.sin(a) });
 
         const labelDist = maxR + (isNew ? 25 : 35); 
         const lx = centerX + labelDist * Math.cos(a);
         const ly = centerY + labelDist * Math.sin(a);
-
+        
         labelElements[i].style.left = `${lx}px`;
         labelElements[i].style.top = `${ly}px`;
         labelElements[i].innerHTML = `${sphereNamesHTML[i]}<b>${Math.round(val)}%</b>`;
     }
 
+    // Соединение точек
     if (points.length > 0) {
         ctx.beginPath();
         const first = points[0]; 
         const last = points[points.length - 1];
         ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
-        
+
         for (let i = 0; i < points.length; i++) {
             const p0 = points[i]; 
             const p1 = points[(i + 1) % points.length];
@@ -302,12 +302,12 @@ function drawStar(values) {
             const midY = (p0.y + p1.y) / 2;
             ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
         }
+
         ctx.closePath();
-        
         ctx.strokeStyle = themeColor; 
         ctx.lineWidth = 1.5; 
         ctx.stroke();
-        
+
         const grad = ctx.createRadialGradient(centerX, centerY, minR, centerX, centerY, maxR);
         grad.addColorStop(0, themeColor + '80'); 
         grad.addColorStop(1, themeColor + '10');
@@ -316,8 +316,36 @@ function drawStar(values) {
     }
 }
 
-drawStar(currentMetrics);
+// === ДВИЖОК АНИМАЦИИ ПРИ ОТКРЫТИИ ===
+function animateRadar(startVals, endVals, durationMs) {
+    let startTime = null;
 
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        // Прогресс от 0 до 1
+        const progress = Math.min((timestamp - startTime) / durationMs, 1);
+        
+        // Easing (замедление к концу анимации)
+        const ease = 1 - Math.pow(1 - progress, 3);
+        
+        const currentAnimatedVals = [];
+        for (let i = 0; i < 8; i++) {
+            currentAnimatedVals[i] = startVals[i] + (endVals[i] - startVals[i]) * ease;
+        }
+        
+        drawStar(currentAnimatedVals);
+        
+        if (progress < 1) {
+            requestAnimationFrame(step);
+        }
+    }
+    requestAnimationFrame(step);
+}
+
+// ЗАПУСК АНИМАЦИИ (Длительность 1200мс = 1.2 секунды)
+animateRadar(startMetrics, targetMetrics, 1200);
+
+// === ОТПРАВКА ДАННЫХ ===
 function sendDataAndClose() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMetrics)); } catch(e) {}
     
@@ -328,6 +356,7 @@ function sendDataAndClose() {
     if (isNew) {
         const name = document.getElementById('userName').value.trim();
         const gender = document.getElementById('userGender').value;
+        
         if (!name || !gender) {
             if(tg && tg.showAlert) tg.showAlert("Введи имя и выбери пол.");
             else alert("Введи имя и выбери пол.");
@@ -338,7 +367,7 @@ function sendDataAndClose() {
     }
 
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-
+    
     if (tg) {
         if (isNew) {
             tg.sendData(JSON.stringify(payload));
@@ -352,5 +381,6 @@ function sendDataAndClose() {
     }
 } 
 </script>
+    
 </body>
 </html>
