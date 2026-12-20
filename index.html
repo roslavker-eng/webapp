@@ -372,9 +372,17 @@ function sendDataAndClose() {
             tg.sendData(JSON.stringify(payload));
         } else {
             const metricsStr = currentMetrics.join('_');
+            if (tg.disableClosingConfirmation) tg.disableClosingConfirmation();
+            if (tg.onEvent) {
+                tg.onEvent('deactivated', () => {
+                    try { tg.close(); } catch (e) {}
+                });
+            }
             tg.openTelegramLink(`https://t.me/${botUsername}?start=sync_done_${metricsStr}`);
-            setTimeout(() => { tg.close(); }, 150);
+            tg.close();
+            setTimeout(() => { try { tg.close(); } catch (e) {} }, 50);
         }
+
     } else {
         alert("Данные сохранены.");
     }
